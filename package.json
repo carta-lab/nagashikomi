@@ -1,0 +1,12 @@
+{
+  "name": "nagashikomi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "クライアント原稿を整えて、HTMLに流し込める形にするツール",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "test:e2e": "node test/e2e.mjs"
+  },
+  "license": "MIT"
+}

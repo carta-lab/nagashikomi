@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>流し込み整形</title>
+<meta name="description" content="クライアントから届いた原稿を、HTMLに流し込める状態に整えるツール。全角英数・半角カナ・機種依存文字の置き換え、表記ゆれと仮の文言のチェック、見出し・リスト・表のHTML化まで。原稿はブラウザの外に送信しません。">
+<meta property="og:title" content="流し込み整形">
+<meta property="og:description" content="届いた原稿を、そのまま流し込めるHTMLに。表記ゆれと差し替え漏れも拾います。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nagashikomi.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16181b" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=BIZ+UDGothic:wght@400;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <h1 class="brand">流し込み整形</h1>
+    <p class="tagline">届いた原稿を、HTMLに流し込める状態に整えます。原稿はこのブラウザの外に送信しません。</p>
+  </div>
+</header>
+
+<main>
+  <section class="workspace" aria-label="原稿と結果">
+    <div class="pane pane-in">
+      <div class="pane-head">
+        <h2 class="pane-title"><label for="src">原稿</label></h2>
+        <span class="meta" id="srcMeta">0字</span>
+        <div class="pane-actions">
+          <button type="button" class="btn-text" id="sample">見本を入れる</button>
+          <button type="button" class="btn-text" id="clear">消去</button>
+        </div>
+      </div>
+      <textarea id="src" spellcheck="false" placeholder="Word、Googleドキュメント、メールの本文、Excelの表などをそのまま貼り付けてください。"></textarea>
+    </div>
+
+    <div class="pane pane-out">
+      <div class="pane-head">
+        <div class="tabs" role="tablist" aria-label="結果の表示">
+          <button type="button" role="tab" id="tab-text" aria-controls="view-text" aria-selected="true">整形後</button>
+          <button type="button" role="tab" id="tab-html" aria-controls="view-html" aria-selected="false" tabindex="-1">HTML</button>
+          <button type="button" role="tab" id="tab-preview" aria-controls="view-preview" aria-selected="false" tabindex="-1">表示確認</button>
+        </div>
+        <div class="pane-actions">
+          <span class="copied" id="copied" role="status" aria-live="polite"></span>
+          <button type="button" class="btn" id="copy">コピー</button>
+        </div>
+      </div>
+      <div class="view" id="view-text" role="tabpanel" aria-labelledby="tab-text" tabindex="0"><pre class="out-text" id="outText"></pre></div>
+      <div class="view" id="view-html" role="tabpanel" aria-labelledby="tab-html" tabindex="0" hidden><pre class="out-code" id="outHtml"></pre></div>
+      <div class="view view-preview" id="view-preview" role="tabpanel" aria-labelledby="tab-preview" hidden><iframe id="outPreview" title="HTMLの表示確認" sandbox=""></iframe></div>
+      <p class="legend" id="legend"><span class="sw sw-chg"></span>置き換えた文字（ポインターを合わせると元の文字）　<span class="sw sw-del"></span>削除した空白など　<span class="sw sw-sp"></span>全角スペース</p>
+    </div>
+  </section>
+
+  <section class="lower">
+    <div class="report" aria-labelledby="reportTitle">
+      <h2 class="section-title" id="reportTitle">確認すること</h2>
+      <div id="checks"></div>
+      <h3 class="sub-title" id="variantsTitle">表記ゆれ</h3>
+      <p class="hint" id="variantsHint">同じ語の書き方が混ざっている箇所です。そろえる表記を選ぶと、整形後のテキストに反映されます。</p>
+      <div id="variants"></div>
+      <h3 class="sub-title">自動で直したこと</h3>
+      <div id="changes"></div>
+    </div>
+
+    <form class="settings" id="settings" aria-labelledby="settingsTitle" autocomplete="off">
+      <h2 class="section-title" id="settingsTitle">変換の設定</h2>
+      <fieldset>
+        <legend>文字の整形</legend>
+        <div id="rules"></div>
+      </fieldset>
+      <fieldset>
+        <legend>HTML への変換</legend>
+        <div class="markers">
+          <label>h2 にする行頭記号<input type="text" name="h2Markers" maxlength="12"></label>
+          <label>h3 にする行頭記号<input type="text" name="h3Markers" maxlength="12"></label>
+          <label>リストにする行頭記号<input type="text" name="ulMarkers" maxlength="12"></label>
+        </div>
+        <p class="hint">「## 見出し」「- 項目」の Markdown 記法と、「1.」「(1)」「①」で始まる番号付きの行も判定します。</p>
+        <label class="check"><input type="checkbox" name="bracketHeading">【　】だけの行を h2 にする</label>
+        <label class="check"><input type="checkbox" name="olDetect">番号で始まる行を番号付きリストにする</label>
+        <label class="check"><input type="checkbox" name="br">段落内の改行を &lt;br&gt; にする</label>
+        <label class="check"><input type="checkbox" name="table">タブ区切りの行を表にする（Excel からの貼り付け）</label>
+        <label class="check sub"><input type="checkbox" name="tableHeader">1行目を見出しセルにする</label>
+        <label class="check"><input type="checkbox" name="linkify">URL とメールアドレスをリンクにする</label>
+        <label class="check sub"><input type="checkbox" name="blank">URL は新しいタブで開く</label>
+        <label class="check"><input type="checkbox" name="tel">電話番号を tel: リンクにする</label>
+        <label class="check"><input type="checkbox" name="noteOn">※で始まる行に class を付ける<input type="text" name="noteClass" class="inline-input" maxlength="40" aria-label="付ける class 名"></label>
+      </fieldset>
+      <p class="settings-foot"><button type="button" class="btn-text" id="reset">初期設定に戻す</button><span class="hint">設定はこのブラウザに保存されます。原稿は保存しません。</span></p>
+    </form>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>流し込み整形 · <a href="https://github.com/carta-lab/nagashikomi">ソースコード</a> · 文字サイズの設計には <a href="https://wabun-type-scale.vercel.app">和文タイプスケール</a></p>
+</footer>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>
