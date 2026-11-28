@@ -65,6 +65,19 @@ await p.evaluate((v) => { const s = document.getElementById('src'); s.value = v;
 await p.waitForFunction(() => document.querySelectorAll('#outText .ln').length > 5000, null, { timeout: 10000 });
 ok(Date.now() - t0 < 5000, `6000行の原稿を処理 (${Date.now() - t0}ms)`);
 
+// Word・Googleドキュメントからの貼り付け
+await p.fill('#src', '');
+await p.evaluate(() => {
+  const html = '<meta charset="utf-8"><b id="docs-internal-guid-x"><h2>会社概要</h2><p>本文です。<a href="https://example.com/">詳しく</a></p><ul><li>設計</li><li>施工</li></ul><table><tr><td>所在地</td><td>東京都</td></tr></table></b>'
+    + '<p class=MsoListParagraph><span style="mso-list:Ignore">・<span>　</span></span>項目A</p><p class=MsoListParagraph><span style="mso-list:Ignore">・</span>項目B</p>';
+  const dt = new DataTransfer();
+  dt.setData('text/html', html);
+  dt.setData('text/plain', 'plain');
+  document.getElementById('src').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+});
+const pasted = await p.inputValue('#src');
+ok(pasted === '■会社概要\n\n本文です。詳しく（https://example.com/）\n\n・設計\n・施工\n\n所在地\t東京都\n\n・項目A\n・項目B', 'リッチテキストの貼り付けで構造を残す ' + JSON.stringify(pasted));
+
 // スマートフォン幅
 const m = await ctx.newPage();
 await m.setViewportSize({ width: 375, height: 800 });

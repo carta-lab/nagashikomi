@@ -3,6 +3,7 @@ import { GROUPS, detectVariants, applyUnify } from './src/variants.js';
 import { lint } from './src/lint.js';
 import { toHtml, escapeHtml, HTML_DEFAULTS } from './src/to-html.js';
 import { diffLines } from './src/diff.js';
+import { hasStructure, htmlToText } from './src/from-html.js';
 
 const STORE_KEY = 'nagashikomi:v1';
 const $ = (id) => document.getElementById(id);
@@ -280,6 +281,18 @@ fillForm();
 setTab(state.tab);
 
 $('src').addEventListener('input', schedule);
+// Word・Googleドキュメントからの貼り付けは、見出し・リスト・表を記号とタブに置き換えて取り込む
+$('src').addEventListener('paste', (e) => {
+  const html = e.clipboardData && e.clipboardData.getData('text/html');
+  if (!html || !hasStructure(html)) return;
+  let text;
+  try { text = htmlToText(html, state.html); } catch { return; }
+  if (!text) return;
+  e.preventDefault();
+  const ta = $('src');
+  ta.setRangeText(text, ta.selectionStart, ta.selectionEnd, 'end');
+  ta.dispatchEvent(new Event('input'));
+});
 $('settings').addEventListener('input', () => { readForm(); save(); schedule(); });
 $('settings').addEventListener('submit', (e) => e.preventDefault());
 $('sample').addEventListener('click', () => { $('src').value = SAMPLE; run(); $('src').focus(); $('src').setSelectionRange(0, 0); $('src').scrollTop = 0; });
